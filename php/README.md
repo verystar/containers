@@ -168,3 +168,34 @@ PHP 8.6.0 于 2026-11-19 发布,仓库已提供 `php/8.6-fpm` 与 `php/8.6-compo
 bcmath、zip、pdo_mysql、mysqli、opcache、xsl、gettext、pcntl、gd、ldap、mbstring
 
 > 注:7.1 的 mcrypt 为 PHP 内置扩展,7.2+ 改为 pecl 安装;nsq 在 8.0~~8.4 固定 3.5.1,8.5/8.6 因 PHP 移除了 `php_smart_string_public.h` 暂不可用;8.0~~8.4 的扩展版本一致,8.5 除 nsq 外与 8.4 相同;8.6 官方镜像改为 ZTS,除 nsq 外扩展均已验证可加载。
+
+## OpenSSL 算法支持(DES-ECB / DES-CBC / DES-EDE / AES-128-CBC)
+
+OpenSSL 3 把单 DES 等算法从默认 provider 移入 legacy provider,PHP 的 `ext/openssl`
+不会自动加载 legacy,因此 `openssl_get_cipher_methods()` 里原本只有 `des-ede-*`
+(两/三倍长 DES),没有 `des-ecb`、`des-cbc`。8.2~8.6 的 Dockerfile 在
+`/etc/ssl/openssl.cnf` 中显式启用 legacy(按 Debian 配置要求同时显式激活 default),
+之后可直接使用:
+
+```php
+openssl_encrypt($data, "DES-ECB", $key8, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
+// DES-CBC 的 iv 为 8 字节
+openssl_encrypt($data, "DES-CBC", $key8, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv8);
+// 双密钥 3DES,密钥 16 字节(K1||K2)
+openssl_encrypt($data, "DES-EDE-ECB", $key16, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
+openssl_encrypt($data, "DES-EDE-CBC", $key16, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv8);
+```
+
+- `AES-128-CBC` 与双密钥 3DES(`DES-EDE-ECB`/`DES-EDE-CBC`)都由默认 provider 提供,
+  原本即可用,不受 legacy 开关影响
+- 构建期断言:上表五个算法(`des-ecb`、`des-cbc`、`des-ede-ecb`、`des-ede-cbc`、
+  `aes-128-cbc`)均在可用算法列表中,并分别校验标准向量(DES-ECB
+  `0123456789abcdef` → `56cc09e7cfdc4cef`;DES-CBC 以 `iv=1234567890abcdef` 加密
+  "Now is t" → `e5c7cdde872bf27c`;DES-EDE-ECB 以 `K1||K2 = 0123456789abcdef`
+  `fedcba9876543210` 加密 `0123456789abcdef` → `1a4d672dca6cb335`;AES-128-CBC 取
+  NIST SP 800-38A F.2.1 首块);上游 cnf 结构或算法提供方变化会构建失败,不会静默退化
+- legacy 是整体开关,RC4、MD4、MD2、BLOWFISH、CAST 等弱算法也一并可用(仅限显式
+  调用的 API,TLS 默认套件不受影响);若后续不接受该取舍,需改为给 php-src 打补丁
+  只让 PHP 进程加载 legacy
+- 改动仅涉及 8.2~8.6 的 fpm 镜像(底座 OpenSSL 3);composer 镜像继承对应 fpm 镜像,
+  同样生效

@@ -114,6 +114,29 @@ RUN curl -fsSL https://pecl.php.net/get/ssh2-${ssh2_version}.tgz -o ssh2-${ssh2_
 #     && docker-php-ext-install /tmp/nsq \
 #     && rm -rf /tmp/nsq
 
+# OpenSSL 3 将单 DES 移入 legacy provider，PHP 的 ext/openssl 不会自动加载，
+# 业务使用 openssl_encrypt('DES-ECB')/('DES-CBC') 需显式启用 legacy；双密钥 3DES
+# （DES-EDE-ECB/CBC）由默认 provider 提供，无需 legacy，但一并纳入下方断言。
+# Debian 配置明确要求显式激活任一 provider 时也要显式激活 default，否则默认算法
+# （AES 等）不可用。
+# 注意：legacy 是整体开关，RC4/MD4/BLOWFISH 等弱算法会一并可用（仅限显式调用，
+# TLS 默认套件不受影响）。
+RUN sed -i -e '/^\[provider_sect\]/a legacy = legacy_sect' /etc/ssl/openssl.cnf \
+    && sed -i -e '/^\[default_sect\]/,/^\[/ s/^# *activate *= *1/activate = 1/' /etc/ssl/openssl.cnf \
+    && printf '\n[legacy_sect]\nactivate = 1\n' >> /etc/ssl/openssl.cnf \
+    # 构建期校验：des-ecb / des-cbc / des-ede-ecb / des-ede-cbc / aes-128-cbc 均存在，
+    # 且下列标准向量结果正确
+    # DES-ECB：key=plaintext=0123456789abcdef → 56cc09e7cfdc4cef
+    # DES-CBC：key=0123456789abcdef、iv=1234567890abcdef、"Now is t" → e5c7cdde872bf27c
+    # DES-EDE-ECB（双密钥 3DES）：key=0123456789abcdeffedcba9876543210、
+    #   plaintext=0123456789abcdef → 1a4d672dca6cb335（等价单 DES 的 E(K1)-D(K2)-E(K1)）
+    # AES-128-CBC：NIST SP 800-38A F.2.1 首块 → 7649abac8119b246cee98e9b12e9197d
+    && php -r 'exit(count(array_intersect(["des-ecb", "des-cbc", "des-ede-ecb", "des-ede-cbc", "aes-128-cbc"], openssl_get_cipher_methods())) === 5 ? 0 : 1);' \
+    && [ "$(php -r 'echo bin2hex(openssl_encrypt(hex2bin("0123456789abcdef"), "DES-ECB", hex2bin("0123456789abcdef"), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING));')" = "56cc09e7cfdc4cef" ] \
+    && [ "$(php -r 'echo bin2hex(openssl_encrypt(hex2bin("4e6f772069732074"), "DES-CBC", hex2bin("0123456789abcdef"), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, hex2bin("1234567890abcdef")));')" = "e5c7cdde872bf27c" ] \
+    && [ "$(php -r 'echo bin2hex(openssl_encrypt(hex2bin("0123456789abcdef"), "DES-EDE-ECB", hex2bin("0123456789abcdeffedcba9876543210"), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING));')" = "1a4d672dca6cb335" ] \
+    && [ "$(php -r 'echo bin2hex(openssl_encrypt(hex2bin("6bc1bee22e409f96e93d7e117393172a"), "AES-128-CBC", hex2bin("2b7e151628aed2a6abf7158809cf4f3c"), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, hex2bin("000102030405060708090a0b0c0d0e0f")));')" = "7649abac8119b246cee98e9b12e9197d" ]
+
 RUN sed -i -e "s/access.log/;access.log/g" /usr/local/etc/php-fpm.d/docker.conf \
     && echo "request_slowlog_timeout = 3" >> /usr/local/etc/php-fpm.d/zz-docker.conf \
     && echo "slowlog = /proc/self/fd/2" >> /usr/local/etc/php-fpm.d/zz-docker.conf \
