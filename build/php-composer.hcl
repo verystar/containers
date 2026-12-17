@@ -85,7 +85,7 @@ target "php82-composer2" {
   inherits = ["common"]
   context = "php/8.2-composer"
   args = {
-    php_version = "8.2.36-fpm"
+    php_version = "8.2.37-fpm"
     composer_version = "2.8.5"
   }
   tags = tag("${target.php82-composer2.args.php_version}", "${target.php82-composer2.args.composer_version}")
@@ -95,7 +95,7 @@ target "php83-composer2" {
   inherits = ["common"]
   context = "php/8.3-composer"
   args = {
-    php_version = "8.3.37-fpm"
+    php_version = "8.3.38-fpm"
     composer_version = "2.8.5"
   }
   tags = tag("${target.php83-composer2.args.php_version}", "${target.php83-composer2.args.composer_version}")
@@ -105,7 +105,7 @@ target "php84-composer2" {
   inherits = ["common"]
   context = "php/8.4-composer"
   args = {
-    php_version = "8.4.28-fpm"
+    php_version = "8.4.29-fpm"
     composer_version = "2.8.5"
   }
   tags = tag("${target.php84-composer2.args.php_version}", "${target.php84-composer2.args.composer_version}")
@@ -115,7 +115,7 @@ target "php85-composer2" {
   inherits = ["common"]
   context = "php/8.5-composer"
   args = {
-    php_version = "8.5.13-fpm"
+    php_version = "8.5.14-fpm"
     composer_version = "2.8.5"
   }
   tags = tag("${target.php85-composer2.args.php_version}", "${target.php85-composer2.args.composer_version}")
@@ -125,7 +125,7 @@ target "php86-composer2" {
   inherits = ["common"]
   context = "php/8.6-composer"
   args = {
-    php_version = "8.6.0-fpm"
+    php_version = "8.6.1-fpm"
     # 2.8.5 在 PHP 8.6 下会刷 spl_object_hash/curl_close 弃用提示,8.6 单独升到 2.11.2
     composer_version = "2.11.2"
   }

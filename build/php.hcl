@@ -124,7 +124,7 @@ target "php8-2" {
   context = "php/8.2-fpm"
   inherits = ["common"]
   args = {
-    php_version = "8.2.36-fpm"
+    php_version = "8.2.37-fpm"
     redis_version = "6.3.0"
     yaf_version = "3.3.7"
     mcrypt_version = "1.0.9"
@@ -178,7 +178,7 @@ target "php8-3" {
   context = "php/8.3-fpm"
   inherits = ["common"]
   args = {
-    php_version = "8.3.37-fpm"
+    php_version = "8.3.38-fpm"
     redis_version = "6.3.0"
     yaf_version = "3.3.7"
     mcrypt_version = "1.0.9"
@@ -196,7 +196,7 @@ target "php8-4" {
   context = "php/8.4-fpm"
   inherits = ["common"]
   args = {
-    php_version = "8.4.28-fpm"
+    php_version = "8.4.29-fpm"
     redis_version = "6.3.0"
     yaf_version = "3.3.7"
     mcrypt_version = "1.0.9"
@@ -214,7 +214,7 @@ target "php8-5" {
   context = "php/8.5-fpm"
   inherits = ["common"]
   args = {
-    php_version = "8.5.13-fpm"
+    php_version = "8.5.14-fpm"
     redis_version = "6.3.0"
     yaf_version = "3.3.7"
     mcrypt_version = "1.0.9"
@@ -232,7 +232,7 @@ target "php8-6" {
   context = "php/8.6-fpm"
   inherits = ["common"]
   args = {
-    php_version = "8.6.0-fpm"
+    php_version = "8.6.1-fpm"
     # 6.3.0 尚不支持 PHP 8.6,暂用 phpredis develop 的 8.6 兼容 commit
     redis_commit = "a6ce1e60b3e81ce3b25174aa5aaefd5590dc64fd"
     redis_sha256 = "79288312706263ad0744391752fd9a62273d5a73c4e6e6a42ff2819e76363533"
