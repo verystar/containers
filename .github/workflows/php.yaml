@@ -28,6 +28,7 @@ on:
           - php8-4
           - php8-5
           - php8-6
+          - php8-6-github
 
 permissions:
   packages: write
@@ -86,6 +87,7 @@ jobs:
               echo "php8-4"
               echo "php8-5"
               echo "php8-6"
+              echo "php8-6-github"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           else

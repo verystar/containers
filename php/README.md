@@ -42,20 +42,28 @@ php-src CVE 分支 → php:7.4-fpm-base(base 层)
 
 ### 客户镜像(DockerHub)
 
-`php/7.4-fpm-github` 是面向客户的 7.4 发布变体,构建配置见 `build/php.hcl`
-的 `php7-4-github` target,仅推 DockerHub,不进内部 registry:
+`php/7.4-fpm-github`、`php/8.6-fpm-github` 是面向客户的发布变体,构建配置见
+`build/php.hcl` 的 `php7-4-github`、`php8-6-github` target,仅推 DockerHub,
+不进内部 registry:
 
-- 与内部 `php:7.4-fpm` 同源:同一 `7.4.34-fpm-base` 基础镜像、同一扩展集与
-  php.ini/php-fpm 配置;内部 7.4 升级时需同步修改两份 Dockerfile
-- 不内置默认 `SESSION_SAVE_PATH`(内部 Redis 地址不可推公开仓库),客户运行时
-  通过环境变量注入自己的 Redis 地址:
+- 与对应内部版本同源:7.4 基于自建 `7.4.34-fpm-base`,8.6 基于官方
+  `php:8.6.1-fpm`,扩展集与 php.ini/php-fpm 配置保持一致(8.6 含 yaf/mcrypt
+  补丁);内部版本升级时需同步修改两份 Dockerfile
+- 不内置默认 `SESSION_SAVE_PATH`(内部 Redis 地址不可推公开仓库),默认
+  `session.save_handler=files`;客户运行时通过环境变量注入自己的 Redis 地址,
+  entrypoint 会自动切换 `save_handler=redis`:
 
   ```
   docker run -e SESSION_SAVE_PATH=tcp://<redis-host>:6379 verystar/php:7.4-fpm
+  docker run -e SESSION_SAVE_PATH=tcp://<redis-host>:6379 verystar/php:8.6-fpm
   ```
 
+- 8.6 客户版保留 PHP 8.6 的 session 默认值变化(`session.use_strict_mode=1`、
+  `session.cookie_httponly=1`、`session.cookie_samesite=Lax`),与内部 8.6-fpm
+  一致;需要旧行为的老应用在应用侧显式覆盖
 - 仅构建 `linux/amd64` 单平台(客户环境无 arm64 需求)
-- 发布 tag:`verystar/php:7.4-fpm`、`verystar/php:7.4.34-fpm`
+- 发布 tag:7.4 为 `verystar/php:7.4-fpm`、`verystar/php:7.4.34-fpm`;8.6 为
+  `verystar/php:8.6-fpm`、`verystar/php:8.6.1-fpm`
 
 ### PHP 8
 
@@ -100,7 +108,8 @@ PHP 8.6.0 于 2026-11-19 发布,仓库已提供 `php/8.6-fpm` 与 `php/8.6-compo
   再追加 pool 配置
 - mcrypt 流过滤器按不可 seek 注册,`rewind()` 不可用(8.5 可用),解密流程不受影响
 - 构建顺序:先 dispatch `php8-6`(推送 `8.6.1-fpm`),完成后再 dispatch
-  `php86-composer2`,否则 composer 构建会因基础镜像尚未推送而失败
+  `php86-composer2`,否则 composer 构建会因基础镜像尚未推送而失败;
+  `php8-6-github` 直接使用官方 `php:8.6.1-fpm`,与 `php8-6` 无依赖顺序
 
 上述补丁与 commit 固定待扩展官方发版支持 8.6 后移除。
 
